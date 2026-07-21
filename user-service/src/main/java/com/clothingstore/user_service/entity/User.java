@@ -40,7 +40,7 @@ public class User {
             orphanRemoval = true
     )
     @Builder.Default
-    private List<Address> address = new ArrayList<>();
+    private List<Address> addresses = new ArrayList<>();
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -52,6 +52,11 @@ public class User {
     @PrePersist
     public void prePersist() {
         createdAt = Instant.now();
+        updatedAt = Instant.now();
+    }
+
+    @PreUpdate
+    public void preUpdate() {
         updatedAt = Instant.now();
     }
 

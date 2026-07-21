@@ -9,6 +9,9 @@ public interface AddressService {
 
     AddressResponse addAddress(Long userId, AddressRequest request);
 
-    List<AddressResponse> getAllAddresses();
+    List<AddressResponse> getAllAddresses(Long userId);
 
+    public AddressResponse updateAddress(Long userId,  Long addressId, AddressRequest request);
+
+    void  deleteAddress(Long userId, Long addressId);
 }

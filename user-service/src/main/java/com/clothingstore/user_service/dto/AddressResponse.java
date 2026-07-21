@@ -12,9 +12,9 @@ public class AddressResponse {
 
     private Long id;
 
-    private String recipientName;
+    private String fullName;
 
-    private String recipientPhone;
+    private String mobileNumber;
 
     private String houseNo;
 
@@ -28,7 +28,7 @@ public class AddressResponse {
 
     private String country;
 
-    private String postalCode;
+    private String zipCode;
 
     private AddressType addressType;
 
