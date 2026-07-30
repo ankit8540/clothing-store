@@ -1,8 +1,14 @@
 package com.clothing_store.auth_service.config;
 
+import com.clothing_store.auth_service.security.CustomerUserDetails;
+import com.clothing_store.auth_service.security.CustomerUserDetailsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -28,5 +34,23 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 );
                 return http.build();
+    }
+
+    @Bean
+    public AuthenticationProvider  authenticationProvider(CustomerUserDetailsService customerUserDetailsService,
+                                                          PasswordEncoder passwordEncoder) {
+
+        DaoAuthenticationProvider provider= new DaoAuthenticationProvider();
+
+
+        provider.setPasswordEncoder(passwordEncoder());
+        provider.setUserDetailsService(customerUserDetailsService);
+
+        return provider;
+    }
+
+    @Bean
+    public AuthenticationManager  authenticationManager(AuthenticationConfiguration config) throws Exception {
+        return config.getAuthenticationManager();
     }
 }

@@ -5,6 +5,7 @@ import com.clothing_store.auth_service.dto.LoginRequest;
 import com.clothing_store.auth_service.dto.RegisterRequest;
 import com.clothing_store.auth_service.entity.User;
 import com.clothing_store.auth_service.service.AuthService;
+import com.clothing_store.auth_service.service.JwtService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final JwtService jwtService;
 
 
     @PostMapping("/register")
@@ -28,6 +30,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+
         return ResponseEntity.ok(authService.login(request));
     }
 }

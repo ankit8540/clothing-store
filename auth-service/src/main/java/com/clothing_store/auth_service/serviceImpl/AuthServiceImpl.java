@@ -6,11 +6,16 @@ import com.clothing_store.auth_service.dto.RegisterRequest;
 import com.clothing_store.auth_service.entity.User;
 import com.clothing_store.auth_service.enums.Role;
 import com.clothing_store.auth_service.exception.EmailAlreadyExistsException;
+import com.clothing_store.auth_service.exception.InvalidUserCredentialsException;
 import com.clothing_store.auth_service.exception.UserNotFoundException;
 import com.clothing_store.auth_service.mapper.AuthMapper;
 import com.clothing_store.auth_service.repository.AuthRepository;
 import com.clothing_store.auth_service.service.AuthService;
+import com.clothing_store.auth_service.service.JwtService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -25,6 +30,10 @@ public class AuthServiceImpl implements AuthService {
     private final AuthMapper authMapper;
 
     private final PasswordEncoder passwordEncoder;
+
+    private final JwtService  jwtService;
+
+    private final AuthenticationManager authenticationManager;
 
     @Override
     public AuthResponse register(RegisterRequest request) {
@@ -41,21 +50,35 @@ public class AuthServiceImpl implements AuthService {
 
         User savedUser = authRepository.save(user);
 
-        return authMapper.toResponse(savedUser);
+        String token = jwtService.generateToken(savedUser);
+
+        AuthResponse response = authMapper.toResponse(savedUser);
+        response.setAccessToken(token);
+
+        return response;
     }
 
     @Override
     public AuthResponse login(LoginRequest request) {
 
+
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                        request.getEmail(),
+                        request.getPassword()
+                )
+        );
+
         User user = authRepository.findByEmail(request.getEmail())
-                .orElseThrow(()->new UserNotFoundException("user not found with email "));
-
-        if(!passwordEncoder.matches(request.getPassword(), user.getPassword())){
-            throw new UserNotFoundException("Invalid email or password");
-        }
-
-       return authMapper.toResponse(user);
+                .orElseThrow(() -> new InvalidUserCredentialsException("User not found with email: " + request.getEmail()));
 
 
+        String token = jwtService.generateToken(user);
+
+        AuthResponse response = authMapper.toResponse(user);
+
+        response.setAccessToken(token);
+
+        return response;
     }
 }
