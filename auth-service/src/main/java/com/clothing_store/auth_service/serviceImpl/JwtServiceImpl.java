@@ -8,6 +8,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import io.jsonwebtoken.security.Keys;
@@ -16,38 +17,64 @@ import javax.crypto.SecretKey;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Function;
 
 @Service
 public class JwtServiceImpl implements JwtService {
 
     @Value("${jwt.secret}")
     public String secret;
-    @Value("${jwt.expiration}")
-    public Long jwtExpiration;
+
+    @Value("${jwt.access-token-expiration}")
+    public Long accessTokenExpiration;
+
+    @Value("${jwt.refresh-token-expiration}")
+    public Long refreshTokenExpiration;
 
     @Override
-    public String generateToken(User user) {
-
+    public String generateAccessToken(User user) {
         Map<String, Object> claims = new HashMap<>();
+        claims.put("role", user.getRole().name());
+        claims.put("type", "ACCESS");
 
-        claims.put("role", user.getRole());
+        return buildToken(claims, user, accessTokenExpiration);
 
-        return buildToken(claims, user);
+    }
 
+    @Override
+    public String generateRefreshToken(User user) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("type", "REFRESH");
+
+        return buildToken(claims, user, refreshTokenExpiration);
     }
 
     @Override
     public String extractUserName(String token) {
-        return extractAllClaims(token).getSubject();
+        return extractClaim(token, Claims::getSubject);
     }
 
 
     @Override
-    public boolean isValidToken(String token, User user) {
+    public boolean isValidToken(String token, UserDetails userDetails) {
 
         String username = extractUserName(token);
 
-        return username.equals(user.getEmail()) && !isTokenExpired(token);
+        return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+    }
+
+    @Override
+    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
+        Claims claims = extractAllClaims(token);
+        return claimsResolver.apply(claims);
+    }
+
+    @Override
+    public boolean isRefreshToken(String token) {
+        String tokenType = extractClaim(token,
+                claims -> claims.get("type", String.class));
+
+        return "REFRESH".equals(tokenType);
     }
 
     private boolean isTokenExpired(String token) {
@@ -55,16 +82,16 @@ public class JwtServiceImpl implements JwtService {
     }
 
     private Date extractExpiration(String token) {
-        return extractAllClaims(token).getExpiration();
+        return extractClaim(token, Claims::getExpiration);
     }
 
-    private String buildToken(Map<String, Object> claims, User user) {
+    private String buildToken(Map<String, Object> claims, User user, Long expiration) {
         return Jwts.builder()
                 .claims(claims)
                 .subject(user.getEmail())
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + jwtExpiration))
-                .signWith(getSingInKey())
+                .expiration(new Date(System.currentTimeMillis() + expiration))
+                .signWith(getSignInKey())
                 .compact();
 
     }
@@ -72,14 +99,14 @@ public class JwtServiceImpl implements JwtService {
 
     private Claims extractAllClaims(String token) {
         return Jwts.parser()
-                .verifyWith(getSingInKey())
+                .verifyWith(getSignInKey())
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
     }
 
 
-    private SecretKey getSingInKey() {
+    private SecretKey getSignInKey() {
         byte[] keyBytes = Decoders.BASE64.decode(secret);
 
         return Keys.hmacShaKeyFor(keyBytes);
